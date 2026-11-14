@@ -1,0 +1,4 @@
+# VALERIA SHOES accounts
+# Format: name|email|password_hash|role
+# On first launch the app creates an administrator and shows a one-time password.
+# Passwords are stored as hashes, never as plain text.

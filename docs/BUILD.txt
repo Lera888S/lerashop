@@ -1,0 +1,9 @@
+VALERIA SHOES v0.5.1 - BUILD / START
+
+1. Windows: double-click start.bat.
+2. start.bat locates Python 3.11+, or attempts Python 3.13 installation via winget.
+3. It creates .venv once, then checks imports. pip is skipped when Flask, Flask-SQLAlchemy and PySide6 are already installed.
+4. To build the Windows EXE: run .venv\Scripts\python.exe sobrat.py --exe
+5. To create the clean GitHub archive: run .venv\Scripts\python.exe sobrat.py --github
+
+If winget is unavailable and Python is not installed, install Python 3.11+ from https://www.python.org/downloads/windows/ and enable Add Python to PATH.

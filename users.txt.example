@@ -1,0 +1,3 @@
+# VALERIA SHOES accounts
+# Format: name|email|password_hash|role
+# Do not publish a real users.txt. It contains account hashes and role assignments.
