@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Build VALERIA SHOES.exe (Windows) and a clean GitHub source archive."""
+"""Build the VALERIA SHOES website launcher EXE and a clean source archive."""
 from __future__ import annotations
 
 import argparse
@@ -11,7 +11,7 @@ import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-APP = ROOT / "VALERIA_SHOES.py"
+APP = ROOT / "site_launcher.py"
 PUBLIC = ROOT / "public"
 DIST = ROOT / "dist"
 RELEASE = ROOT / "release"
@@ -45,36 +45,57 @@ def build_exe() -> None:
     DIST.mkdir(parents=True, exist_ok=True)
     command = [
         sys.executable, "-m", "PyInstaller",
-        "--noconfirm", "--clean", "--onefile", "--windowed",
+        "--noconfirm", "--clean", "--onedir", "--windowed",
         "--name", "VALERIA_SHOES",
+        "--collect-all", "PySide6.QtWebEngineCore",
+        "--collect-all", "PySide6.QtWebEngineWidgets",
+        "--hidden-import", "PySide6.QtWebEngineCore",
+        "--hidden-import", "PySide6.QtWebEngineWidgets",
         "--distpath", str(DIST),
         "--workpath", str(ROOT / "build" / "pyinstaller"),
         "--specpath", str(ROOT / "build"),
-        "--collect-all", "PySide6",
-        "--collect-all", "shiboken6",
-        "--exclude-module", "PySide6.QtWebEngineCore",
-        "--exclude-module", "PySide6.QtWebEngineWidgets",
-        "--exclude-module", "PySide6.QtWebEngineQuick",
-        "--exclude-module", "PySide6.QtPdf",
-        "--exclude-module", "PySide6.QtPdfWidgets",
-        "--hidden-import", "flask_sqlalchemy",
-        "--hidden-import", "sqlalchemy.dialects.sqlite",
-        "--add-data", f"{PUBLIC};public",
         str(APP),
     ]
     run(command)
+    # Qt WebEngine uses Chromium helper processes and resources, so an onedir
+    # release is intentionally used instead of a fragile onefile bundle.
+    app_dist = DIST / "VALERIA_SHOES"
+    app_dist.mkdir(parents=True, exist_ok=True)
+    for runtime_name in (
+        "start.bat", "start_app.bat", "start_desktop_legacy.bat", "x.txt",
+        "README_RU.txt", "VALERIA_SHOES.py", "requirements.txt", "requirements-web.txt",
+        "users.txt.example", "run_web.py", "web_app.py", "site_launcher.py", ".env.example",
+    ):
+        source = ROOT / runtime_name
+        if source.is_file():
+            shutil.copy2(source, app_dist / runtime_name)
+    target_vie = app_dist / "vie"
+    if target_vie.exists():
+        shutil.rmtree(target_vie)
+    shutil.copytree(
+        ROOT / "vie", target_vie,
+        ignore=shutil.ignore_patterns(".venv", "instance", ".env", "__pycache__", "*.pyc", "*.log"),
+    )
+    # Copy the storefront and separate /admin portal templates/static assets.
+    target_web = app_dist / "web"
+    if target_web.exists():
+        shutil.rmtree(target_web)
+    shutil.copytree(ROOT / "web", target_web)
     # Keep editable product photos beside the executable as well as bundled.
-    target_public = DIST / "public"
+    target_public = app_dist / "public"
     if target_public.exists():
         shutil.rmtree(target_public)
     shutil.copytree(PUBLIC, target_public)
     # Keep user accounts external and editable; never bake credentials into the EXE.
     if (ROOT / "users.txt").exists():
-        shutil.copy2(ROOT / "users.txt", DIST / "users.txt")
+        shutil.copy2(ROOT / "users.txt", app_dist / "users.txt")
     else:
-        shutil.copy2(ROOT / "users.txt.example", DIST / "users.txt")
-    shutil.copy2(ROOT / "README_RU.txt", DIST / "README_RU.txt")
-    print(f"\nГотово: {DIST / 'VALERIA_SHOES.exe'}")
+        shutil.copy2(ROOT / "users.txt.example", app_dist / "users.txt")
+    shutil.copy2(ROOT / "README_RU.txt", app_dist / "README_RU.txt")
+    # Keep the editable public website URL beside the frozen desktop executable.
+    if (ROOT / "x.txt").exists():
+        shutil.copy2(ROOT / "x.txt", app_dist / "x.txt")
+    print(f"\nГотово: {app_dist / 'VALERIA_SHOES.exe'}")
 
 
 def build_github_zip() -> Path:

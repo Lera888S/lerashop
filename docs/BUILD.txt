@@ -1,9 +1,30 @@
-VALERIA SHOES v0.5.1 - BUILD / START
+VALERIA SHOES v0.6.6 — BUILD / DEPLOY
 
-1. Windows: double-click start.bat.
-2. start.bat locates Python 3.11+, or attempts Python 3.13 installation via winget.
-3. It creates .venv once, then checks imports. pip is skipped when Flask, Flask-SQLAlchemy and PySide6 are already installed.
-4. To build the Windows EXE: run .venv\Scripts\python.exe sobrat.py --exe
-5. To create the clean GitHub archive: run .venv\Scripts\python.exe sobrat.py --github
+WINDOWS DESKTOP APP
+1. Double-click root start.bat.
+2. The application embeds Chromium through PySide6 QtWebEngine; no external browser is launched.
+3. It starts the VALERIA SHOES public storefront server in a separate console.
+4. The buyer storefront opens at / and the separate administrator login is at /admin.
+5. Tunnel target: 127.0.0.1:5000. Put the public base address in root x.txt as SITE_URL=https://your-tunnel-url.
+6. Build the Windows onedir EXE on Windows: run .venv\\Scripts\\python.exe sobrat.py --exe.
+   The release includes web_app.py, run_web.py, the web templates/static files, and the vie prototype.
 
-If winget is unavailable and Python is not installed, install Python 3.11+ from https://www.python.org/downloads/windows/ and enable Add Python to PATH.
+LOCAL / TUNNEL SERVER WITHOUT THE DESKTOP WINDOW
+Run vie/start.bat. It starts the same storefront server on port 5000 without opening Chromium.
+The optional HR employee prototype is separate: vie/start_hr.bat (port 5001).
+
+WEB APP (PUBLIC HOSTING)
+1. Connect the GitHub repository to a Python hosting provider.
+2. Install: pip install -r requirements-web.txt
+3. Configure PostgreSQL DATABASE_URL and a long SECRET_KEY.
+4. Configure ADMIN_EMAIL and ADMIN_PASSWORD (at least 12 characters).
+5. Configure Google OAuth secrets only in the hosting dashboard: GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET.
+6. Configure SITE_URL in the hosting dashboard. Redirect URI for Google: https://your-domain/auth/google/callback.
+7. Start command is in Procfile. Health check: /health
+
+ROUTES
+- / — customer storefront with normal buyer login/registration.
+- /admin — separate administrator login and editor.
+- /api/admin/* — protected API; requires a separate /admin session.
+
+Never put real secrets or database credentials in GitHub or x.txt.

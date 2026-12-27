@@ -1,3 +1,9 @@
+# VALERIA SHOES user website + admin portal + embedded Chromium desktop window
 Flask>=3.0,<4
 Flask-SQLAlchemy>=3.1,<4
-PySide6-Essentials>=6.7,<7
+Authlib>=1.3,<2
+requests>=2.31,<3
+python-dotenv>=1.0,<2
+waitress>=3.0,<4
+# Full PySide6 distribution contains QtWebEngine (Chromium).
+PySide6>=6.7,<7

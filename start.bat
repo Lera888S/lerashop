@@ -1,136 +1,81 @@
 @echo off
 setlocal EnableExtensions
 cd /d "%~dp0"
+chcp 65001 >nul
+set "PYTHONUTF8=1"
+title VALERIA SHOES
 
-title VALERIA SHOES - Start
-echo ================================================
-echo              VALERIA SHOES
-echo ================================================
-echo.
-
-set "PY_EXE="
-call :find_python
-
-if not defined PY_EXE (
-    echo Python 3.11+ was not found. Trying to install Python 3.13 with winget...
-    where winget >nul 2>nul
-    if errorlevel 1 goto :python_missing
-    winget install --id Python.Python.3.13 -e --scope user --silent --accept-package-agreements --accept-source-agreements
-    if errorlevel 1 goto :python_missing
-    call :find_python
-)
-
-if not defined PY_EXE goto :python_missing
-
-echo Using Python:
-"%PY_EXE%" --version
-if errorlevel 1 goto :python_missing
-
-set "VENV_DIR=%CD%\.venv"
-set "VPY=%VENV_DIR%\Scripts\python.exe"
-
-if not exist "%VPY%" (
-    echo.
-    echo Creating the project virtual environment...
-    "%PY_EXE%" -m venv "%VENV_DIR%"
-    if errorlevel 1 goto :venv_error
-)
-
-if not exist "%VPY%" goto :venv_error
-
-"%VPY%" -c "import flask, flask_sqlalchemy; from PySide6.QtWidgets import QApplication" >nul 2>nul
-if errorlevel 1 (
-    echo.
-    echo Installing missing project packages. This is normally needed only once...
-    "%VPY%" -m pip install --disable-pip-version-check -r requirements.txt
-    if errorlevel 1 goto :install_error
-) else (
-    echo Project packages are already installed. Skipping pip.
-)
-
-echo.
-echo Starting VALERIA SHOES...
-"%VPY%" "%CD%\VALERIA_SHOES.py"
-if errorlevel 1 (
-    echo.
-    echo The application exited with an error. See the details above.
-    pause
-    exit /b 1
-)
-exit /b 0
-
-:find_python
-set "PY_EXE="
-
-rem 1. Prefer the Python launcher.
+set "PY_LAUNCHER="
 where py >nul 2>nul
-if not errorlevel 1 (
-    for /f "delims=" %%P in ('py -3 -c "import sys; print(sys.executable)" 2^>nul') do set "PY_EXE=%%P"
-    call :validate_python
-    if defined PY_EXE exit /b 0
-)
-
-rem 2. Try python from PATH.
-for /f "delims=" %%P in ('where python 2^>nul') do if not defined PY_EXE set "PY_EXE=%%P"
-if defined PY_EXE (
-    call :validate_python
-    if defined PY_EXE exit /b 0
-)
-
-rem 3. Try python3 from PATH.
-for /f "delims=" %%P in ('where python3 2^>nul') do if not defined PY_EXE set "PY_EXE=%%P"
-if defined PY_EXE (
-    call :validate_python
-    if defined PY_EXE exit /b 0
-)
-
-rem 4. Common install directories.
-call :try_python "%LocalAppData%\Programs\Python\Python314\python.exe"
-if defined PY_EXE exit /b 0
-call :try_python "%LocalAppData%\Programs\Python\Python313\python.exe"
-if defined PY_EXE exit /b 0
-call :try_python "%LocalAppData%\Programs\Python\Python312\python.exe"
-if defined PY_EXE exit /b 0
-call :try_python "%LocalAppData%\Programs\Python\Python311\python.exe"
-if defined PY_EXE exit /b 0
-call :try_python "%ProgramFiles%\Python314\python.exe"
-if defined PY_EXE exit /b 0
-call :try_python "%ProgramFiles%\Python313\python.exe"
-if defined PY_EXE exit /b 0
-call :try_python "C:\Python314\python.exe"
-if defined PY_EXE exit /b 0
-call :try_python "C:\Python313\python.exe"
-if defined PY_EXE exit /b 0
-exit /b 0
-
-:validate_python
-if not defined PY_EXE exit /b 0
-"%PY_EXE%" -c "import sys; raise SystemExit(0 if sys.version_info >= (3,11) else 1)" >nul 2>nul
-if errorlevel 1 set "PY_EXE="
-exit /b 0
+if errorlevel 1 goto :try_python
+set "PY_LAUNCHER=py -3"
+goto :python_found
 
 :try_python
-if not exist "%~1" exit /b 0
-set "PY_EXE=%~1"
-call :validate_python
+where python >nul 2>nul
+if errorlevel 1 goto :python_missing
+set "PY_LAUNCHER=python"
+
+:python_found
+%PY_LAUNCHER% -c "import sys; sys.exit(sys.version_info < (3,11))" >nul 2>nul
+if errorlevel 1 goto :python_old
+
+set "VENV=%~dp0.venv"
+set "VPY=%VENV%\Scripts\python.exe"
+if exist "%VPY%" goto :check_dependencies
+
+echo Creating VALERIA SHOES Python environment...
+%PY_LAUNCHER% -m venv "%VENV%"
+if errorlevel 1 goto :venv_error
+
+:check_dependencies
+if not exist "%VPY%" goto :venv_error
+"%VPY%" -c "import flask, flask_sqlalchemy, authlib, requests, dotenv, waitress; from PySide6.QtWidgets import QApplication; from PySide6.QtWebEngineWidgets import QWebEngineView" >nul 2>nul
+if not errorlevel 1 goto :run_app
+
+echo Installing website, admin portal and embedded Chromium dependencies...
+"%VPY%" -m pip install --disable-pip-version-check -r "%~dp0requirements.txt"
+if errorlevel 1 goto :install_error
+"%VPY%" -c "import flask, flask_sqlalchemy, authlib, requests, dotenv, waitress; from PySide6.QtWidgets import QApplication; from PySide6.QtWebEngineWidgets import QWebEngineView" >nul 2>nul
+if errorlevel 1 goto :dependency_error
+
+:run_app
+echo Starting VALERIA SHOES...
+echo Customer website: http://127.0.0.1:5000/
+echo Admin login:      http://127.0.0.1:5000/admin
+echo Admin email:      admin@valeria.local
+echo Admin password:   see ADMIN_PASSWORD in .env
+echo Tunnel target:    127.0.0.1:5000
+"%VPY%" "%~dp0site_launcher.py"
+if errorlevel 1 goto :app_error
 exit /b 0
 
 :python_missing
-echo.
-echo Python 3.11 or newer could not be located or installed.
-echo Install Python from https://www.python.org/downloads/windows/
-echo During setup, enable the option to add Python to PATH, then run start.bat again.
+echo Python 3.11 or newer was not found. Install from https://www.python.org/downloads/ and enable Add Python to PATH.
+pause
+exit /b 1
+
+:python_old
+echo Python 3.11 or newer is required.
 pause
 exit /b 1
 
 :venv_error
-echo.
-echo Could not create the .venv environment. Check that Python includes the venv module.
+echo Could not create the .venv Python environment.
 pause
 exit /b 1
 
 :install_error
-echo.
-echo Package installation failed. Check your internet connection and try again.
+echo Could not install dependencies. Check your internet connection and run start.bat again.
+pause
+exit /b 1
+
+:dependency_error
+echo Required dependencies are still missing after installation. See the error above.
+pause
+exit /b 1
+
+:app_error
+echo VALERIA SHOES closed with an error. Read the Python traceback above.
 pause
 exit /b 1

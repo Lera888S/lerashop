@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5efe7">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>Вход администратора · VALERIA SHOES</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/warm-theme.css') }}">
+</head>
+<body class="admin-auth-page">
+  <div class="announcement">VALERIA SHOES <span>— служебный раздел</span></div>
+  <header class="topbar">
+    <a class="brand" href="/"><span class="brand-mark">V</span><span>VALERIA<span class="brand-light"> SHOES</span></span></a>
+    <a class="secondary-button" href="/">Вернуться в магазин</a>
+  </header>
+  <main class="admin-auth-wrap">
+    <section class="admin-auth-card">
+      <p class="eyebrow">ЗАКРЫТЫЙ РАЗДЕЛ</p>
+      <h1>Вход администратора<span class="heading-dot">.</span></h1>
+      <p class="muted">Эта страница предназначена для управления каталогом и ценами. Покупательские аккаунты сюда не подходят.</p>
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}<div class="admin-alerts">{% for category, message in messages %}<p class="admin-alert admin-alert-{{ category }}">{{ message }}</p>{% endfor %}</div>{% endif %}
+      {% endwith %}
+      <form method="post" action="/admin" class="stack-form admin-login-form">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+        <label>Email<input name="email" type="email" autocomplete="username" required placeholder="admin@example.com"></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" required placeholder="Пароль администратора"></label>
+        <button class="primary-button full-button" type="submit">Войти в панель</button>
+      </form>
+      <p class="admin-auth-note">Для покупателей используется обычный вход на главной странице магазина.</p>
+    </section>
+  </main>
+  <footer class="footer"><div class="footer-brand"><span class="brand-mark">V</span><span>VALERIA SHOES</span></div><div class="footer-bottom"><span>Администраторский доступ</span><span><a href="/">Открыть магазин</a></span></div></footer>
+</body>
+</html>

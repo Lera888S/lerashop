@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5efe7">
+  <meta name="csrf-token" content="{{ csrf_token }}">
+  <title>VALERIA SHOES — интернет-магазин</title>
+  <meta name="description" content="VALERIA SHOES — каталог обуви, избранное, корзина и заказы.">
+  <link rel="icon" href="{{ url_for('static', filename='images/products/court-white.jpg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/site.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/warm-theme.css') }}">
+  <script defer src="{{ url_for('static', filename='js/site.js') }}"></script>
+</head>
+<body>
+  <div class="announcement">VALERIA SHOES <span>— твой стиль начинается здесь</span></div>
+  <header class="topbar">
+    <a class="brand" href="#catalog" data-view-link="catalog" aria-label="VALERIA SHOES — главная">
+      <span class="brand-mark">V</span><span>VALERIA<span class="brand-light"> SHOES</span></span>
+    </a>
+    <nav class="main-nav" aria-label="Главное меню">
+      <button class="nav-link active" data-view-link="catalog">Каталог</button>
+      <button class="nav-link" data-view-link="favorites">Избранное</button>
+      <button class="nav-link" data-view-link="orders">Заказы</button>
+    </nav>
+    <div class="top-actions">
+      <button class="icon-button" id="open-cart" aria-label="Корзина"><span>Сумка</span><b id="cart-count">0</b></button>
+      <button class="account-button" id="account-button">Войти</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero" id="hero-block">
+      <div class="hero-copy">
+        <p class="eyebrow">НОВАЯ КОЛЛЕКЦИЯ</p>
+        <h1>Шагай<br><em>по-своему.</em></h1>
+        <p class="hero-description">Подбери пару, в которой комфортно быть собой. Актуальные модели для каждого дня.</p>
+        <button class="primary-button" data-view-link="catalog">Смотреть каталог <span>↗</span></button>
+      </div>
+      <div class="hero-art" aria-hidden="true">
+        <div class="hero-circle"></div>
+        <div class="hero-word">VALERIA</div>
+        <img src="{{ url_for('static', filename='images/products/velocity-grey.jpg') }}" alt="" class="hero-shoe">
+        <span class="hero-sticker">MOVE<br>YOUR<br>WAY</span>
+      </div>
+      <div class="hero-index"><span>01</span><i></i><span>04</span></div>
+    </section>
+
+    <section class="catalog-section view active" id="view-catalog">
+      <div class="section-heading">
+        <div><p class="eyebrow">ВЫБИРАЙ СВОЮ ПАРУ</p><h2>Наш каталог<span class="heading-dot">.</span></h2></div>
+        <p class="muted heading-note">Комфорт, качество<br>и характер в каждой паре.</p>
+      </div>
+      <div class="filters">
+        <label class="search-box"><span>⌕</span><input id="search-input" type="search" placeholder="Поиск модели или бренда"></label>
+        <select id="brand-filter" aria-label="Фильтр по бренду"><option>Все бренды</option></select>
+        <select id="category-filter" aria-label="Фильтр по категории"><option>Все категории</option><option>Кроссовки</option><option>Кеды</option></select>
+        <select id="sort-filter" aria-label="Сортировка"><option value="popular">Сначала популярные</option><option value="price_asc">Сначала дешевле</option><option value="price_desc">Сначала дороже</option></select>
+      </div>
+      <div class="results-line"><span id="result-count">Загружаем каталог…</span><span>VALERIA / 2026</span></div>
+      <div class="product-grid" id="product-grid" aria-live="polite"></div>
+    </section>
+
+    <section class="content-section view" id="view-favorites">
+      <div class="section-heading"><div><p class="eyebrow">ТВОИ ИЗБРАННЫЕ МОДЕЛИ</p><h2>Избранное<span class="heading-dot">.</span></h2></div></div>
+      <div class="product-grid" id="favorites-grid"></div>
+    </section>
+
+    <section class="content-section view" id="view-cart">
+      <div class="section-heading"><div><p class="eyebrow">ВСЁ ГОТОВО К ПОКУПКЕ</p><h2>Корзина<span class="heading-dot">.</span></h2></div></div>
+      <div id="cart-content"></div>
+    </section>
+
+    <section class="content-section view" id="view-orders">
+      <div class="section-heading"><div><p class="eyebrow">ТВОИ ПОКУПКИ</p><h2>Мои заказы<span class="heading-dot">.</span></h2></div></div>
+      <div id="orders-content"></div>
+    </section>
+
+
+  </main>
+
+  <footer class="footer">
+    <div class="footer-brand"><span class="brand-mark">V</span><span>VALERIA SHOES</span></div>
+    <p>Выбирай свой маршрут. Выбирай свою пару.</p>
+    <div class="footer-bottom"><span>© 2026 VALERIA SHOES</span><span>Интернет-магазин обуви · <a href="/admin" class="footer-admin-link">Вход для администратора</a></span></div>
+  </footer>
+
+  <dialog class="modal" id="account-modal">
+    <form method="dialog" class="modal-close-row"><button class="modal-close" aria-label="Закрыть">×</button></form>
+    <div class="modal-inner">
+      <p class="eyebrow">ТВОЙ ЛИЧНЫЙ КАБИНЕТ</p><h2 id="account-title">Войти</h2>
+      <form id="account-form" class="stack-form">
+        <label id="name-field" class="hidden">Имя<input name="name" autocomplete="name" minlength="2"></label>
+        <label>Email<input name="email" type="email" autocomplete="email" required></label>
+        <label>Пароль<input name="password" type="password" autocomplete="current-password" minlength="8" required></label>
+        <button class="primary-button full-button" id="account-submit" type="submit">Войти</button>
+      </form>
+      {% if google_login_enabled %}
+        <a class="google-button" href="{{ url_for('google_login') }}"><span class="google-g">G</span> Продолжить с Google</a>
+      {% else %}
+        <p class="google-note">Вход Google появится после настройки GOOGLE_CLIENT_ID и GOOGLE_CLIENT_SECRET.</p>
+      {% endif %}
+      <p class="modal-switch" id="account-switch">Нет аккаунта? <button type="button" id="switch-account-mode">Зарегистрироваться</button></p>
+    </div>
+  </dialog>
+
+  <dialog class="modal" id="checkout-modal">
+    <form method="dialog" class="modal-close-row"><button class="modal-close" aria-label="Закрыть">×</button></form>
+    <div class="modal-inner"><p class="eyebrow">ПОСЛЕДНИЙ ШАГ</p><h2>Оформление заказа</h2>
+      <form id="checkout-form" class="stack-form">
+        <label>Адрес доставки<textarea name="address" rows="3" minlength="8" placeholder="Город, улица, дом, квартира" required></textarea></label>
+        <label>Способ оплаты<select name="payment_method"><option>Оплата при получении</option><option>Наличные курьеру</option></select></label>
+        <p class="form-hint">Онлайн-списание с карты не подключено. Оплата производится при получении заказа.</p>
+        <button class="primary-button full-button" type="submit">Подтвердить заказ</button>
+      </form>
+    </div>
+  </dialog>
+
+
+
+  <dialog class="modal product-details-modal" id="product-details-modal" aria-labelledby="product-details-title">
+    <form method="dialog" class="modal-close-row"><button class="modal-close" aria-label="Закрыть">×</button></form>
+    <div class="product-details-layout">
+      <img class="product-details-image" id="product-details-image" src="" alt="">
+      <div class="product-details-copy">
+        <p class="product-details-brand" id="product-details-brand"></p>
+        <h2 id="product-details-title">Товар</h2>
+        <div class="product-details-price" id="product-details-price"></div>
+        <p class="product-details-description" id="product-details-description"></p>
+        <div class="product-details-facts">
+          <div class="product-details-fact"><span>Цвет</span><strong id="product-details-color"></strong></div>
+          <div class="product-details-fact"><span>Сезон</span><strong id="product-details-season"></strong></div>
+          <div class="product-details-fact"><span>Размеры</span><strong id="product-details-sizes"></strong></div>
+          <div class="product-details-fact"><span>Наличие</span><strong id="product-details-stock"></strong></div>
+        </div>
+        <button class="primary-button full-button" id="product-details-add" type="button">Добавить в корзину</button>
+      </div>
+    </div>
+  </dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  {% with messages = get_flashed_messages(with_categories=true) %}
+    {% if messages %}<div id="server-flashes" class="server-flashes">{% for category, message in messages %}<span data-kind="{{ category }}">{{ message }}</span>{% endfor %}</div>{% endif %}
+  {% endwith %}
+</body>
+</html>

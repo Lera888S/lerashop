@@ -1,0 +1,19 @@
+{% extends 'base.html' %}
+{% block title %}Вход · HR{% endblock %}
+{% block content %}
+<section class="login-wrap">
+  <div class="login-card">
+    <div class="eyebrow">КАДРОВАЯ СИСТЕМА</div>
+    <h1>Вход в HR</h1>
+    <p class="muted">Войди, чтобы просматривать и редактировать кадровые записи.</p>
+    <form method="post" class="stack-form">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <label>Email<input name="email" type="email" autocomplete="username" required placeholder="hr@company.ru"></label>
+      <label>Пароль<input name="password" type="password" autocomplete="current-password" required placeholder="Пароль администратора"></label>
+      <button class="button button-primary button-wide" type="submit">Войти</button>
+    </form>
+    {% if google_login_enabled %}<div class="or-line"><span>или</span></div><a class="button button-google button-wide" href="{{ url_for('google_login') }}">Продолжить с Google</a>{% endif %}
+    <p class="hint">При первом запуске данные администратора показываются в окне start.bat.</p>
+  </div>
+</section>
+{% endblock %}

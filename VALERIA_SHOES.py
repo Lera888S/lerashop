@@ -22,19 +22,19 @@ from flask_sqlalchemy import SQLAlchemy
 from sqlalchemy import or_
 from werkzeug.security import generate_password_hash, check_password_hash
 
-from PySide6.QtCore import Qt, QSize
-from PySide6.QtGui import QPixmap, QIcon, QFont
+from PySide6.QtCore import Qt, QSize, QUrl
+from PySide6.QtGui import QPixmap, QIcon, QFont, QDesktopServices
 from PySide6.QtWidgets import (
     QApplication, QMainWindow, QWidget, QFrame, QLabel, QPushButton,
     QLineEdit, QVBoxLayout, QHBoxLayout, QGridLayout, QStackedWidget,
     QScrollArea, QComboBox, QMessageBox, QDialog, QFormLayout, QTextEdit,
     QSpinBox, QDoubleSpinBox, QFileDialog, QTableWidget, QTableWidgetItem,
     QHeaderView, QAbstractItemView, QButtonGroup, QRadioButton, QSplitter,
-    QSizePolicy, QSpacerItem
+    QSizePolicy, QSpacerItem, QInputDialog
 )
 
 APP_NAME = "VALERIA SHOES"
-APP_VERSION = "0.5.2"
+APP_VERSION = "0.6.4"
 
 
 def app_root() -> Path:
@@ -504,6 +504,40 @@ def api_admin_product_delete(product_id: int):
     return jsonify(ok=True)
 
 
+@flask_app.post("/api/admin/products/price-floor-preview")
+def api_price_floor_preview():
+    _require_admin()
+    data = request.get_json(silent=True) or {}
+    try:
+        floor = int(data.get("minimum_price", 0))
+        if floor < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="Минимальная цена должна быть целым числом больше нуля."), 400
+    query = Product.query.filter(Product.price < floor)
+    sample = query.order_by(Product.price.asc()).limit(8).all()
+    return jsonify(ok=True, count=query.count(), minimum_price=floor,
+                   examples=[{"name": p.name, "price": p.price} for p in sample])
+
+
+@flask_app.post("/api/admin/products/prices-floor")
+def api_prices_floor():
+    _require_admin()
+    data = request.get_json(silent=True) or {}
+    try:
+        floor = int(data.get("minimum_price", 0))
+        if floor < 1:
+            raise ValueError
+    except (TypeError, ValueError):
+        return jsonify(ok=False, error="Минимальная цена должна быть целым числом больше нуля."), 400
+    changed = Product.query.filter(Product.price < floor).update(
+        {Product.price: floor}, synchronize_session=False
+    )
+    db.session.commit()
+    return jsonify(ok=True, changed=changed, minimum_price=floor,
+                   message=f"Обновлено товаров: {changed}. Новая минимальная цена: {floor} ₽.")
+
+
 @flask_app.get("/api/admin/users")
 def api_admin_users():
     _require_admin()
@@ -756,6 +790,11 @@ class MainWindow(QMainWindow):
         top_layout.addWidget(self.page_title); top_layout.addStretch(1)
         self.search = QLineEdit(); self.search.setPlaceholderText("⌕  Поиск товаров…"); self.search.setMinimumWidth(350); self.search.setMaximumWidth(520)
         self.search.returnPressed.connect(self.search_products); top_layout.addWidget(self.search)
+        self.website_button = styled_button("Открыть веб-сайт")
+        self.website_button.clicked.connect(self.open_website)
+        self.website_button.setVisible(True)
+        self.website_button.setToolTip("Открывает публичный сайт по актуальной ссылке из x.txt")
+        top_layout.addWidget(self.website_button)
         self.account_button = styled_button("Войти"); self.account_button.clicked.connect(self.account_action); top_layout.addWidget(self.account_button)
         main.addWidget(top)
         self.stack = QStackedWidget(); main.addWidget(self.stack, 1)
@@ -955,7 +994,10 @@ class MainWindow(QMainWindow):
     def build_admin(self):
         page, outer = self.page_shell("Админ-панель", "Управление ассортиментом и остатками")
         toolbar = QHBoxLayout(); add = styled_button("＋ Добавить товар", True); refresh = styled_button("Обновить")
-        add.clicked.connect(self.add_product); refresh.clicked.connect(lambda: self.show_page("admin")); toolbar.addWidget(add); toolbar.addWidget(refresh); toolbar.addStretch(1); outer.addLayout(toolbar)
+        floor_button = styled_button("Минимальная цена")
+        add.clicked.connect(self.add_product); refresh.clicked.connect(lambda: self.show_page("admin"))
+        floor_button.clicked.connect(self.apply_price_floor)
+        toolbar.addWidget(add); toolbar.addWidget(refresh); toolbar.addWidget(floor_button); toolbar.addStretch(1); outer.addLayout(toolbar)
         try: products = self.api("GET", "/api/admin/products")
         except Exception as exc: outer.addWidget(QLabel(str(exc))); return page
         table = QTableWidget(len(products), 7); table.setHorizontalHeaderLabels(["Фото", "Товар", "Бренд", "Цена", "Остаток", "Изменить", "Удалить"])
@@ -974,6 +1016,70 @@ class MainWindow(QMainWindow):
         users_btn = styled_button("Пользователи")
         users_btn.clicked.connect(self.show_admin_users); outer.addWidget(users_btn, 0, Qt.AlignmentFlag.AlignLeft)
         return page
+
+    def apply_price_floor(self):
+        floor, accepted = QInputDialog.getInt(
+            self, "Массовое изменение цен", "Установить такую цену всем товарам дешевле, ₽:",
+            500, 1, 2_000_000_000, 1
+        )
+        if not accepted:
+            return
+        try:
+            preview = self.api("POST", "/api/admin/products/price-floor-preview", {"minimum_price": floor})
+            if preview["count"] == 0:
+                QMessageBox.information(self, "Минимальная цена", f"Нет товаров дешевле {money(floor)}.")
+                return
+            examples = "\n".join(f"• {item['name']}: {money(item['price'])} → {money(floor)}" for item in preview["examples"])
+            if preview["count"] > len(preview["examples"]):
+                examples += "\n…"
+            answer = QMessageBox.question(
+                self, "Подтвердить изменение",
+                f"Будет изменено товаров: {preview['count']}.\n\n{examples}\n\nПродолжить?"
+            )
+            if answer != QMessageBox.StandardButton.Yes:
+                return
+            result = self.api("POST", "/api/admin/products/prices-floor", {"minimum_price": floor})
+            QMessageBox.information(self, "Цены обновлены", result["message"])
+            self.show_page("admin")
+        except Exception as exc:
+            QMessageBox.warning(self, "Не удалось изменить цены", str(exc))
+
+    @staticmethod
+    def configured_site_url() -> str:
+        """Read the current public URL every time the website button is pressed.
+
+        The first path is beside the running app/EXE. The parent fallback lets
+        a desktop EXE in dist/ use the project-root x.txt as well.
+        """
+        from urllib.parse import urlparse
+
+        config_files = [ROOT / "x.txt", ROOT.parent / "x.txt"]
+        checked = set()
+        for config_file in config_files:
+            if config_file in checked or not config_file.exists():
+                continue
+            checked.add(config_file)
+            try:
+                lines = config_file.read_text(encoding="utf-8").splitlines()
+            except OSError:
+                continue
+            for raw in lines:
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                if line.upper().startswith("SITE_URL="):
+                    line = line.split("=", 1)[1].strip()
+                if not line:
+                    continue
+                parsed = urlparse(line)
+                if parsed.scheme in {"https", "http"} and parsed.netloc:
+                    return line.rstrip("/")
+        return ""
+
+    def open_website(self):
+        url = self.configured_site_url() or "http://127.0.0.1:5000"
+        if not QDesktopServices.openUrl(QUrl(url)):
+            QMessageBox.warning(self, "Веб-сайт", "Не удалось открыть сайт. Проверь x.txt и запущен ли start.bat.")
 
     def show_admin_users(self):
         try: users = self.api("GET", "/api/admin/users")
