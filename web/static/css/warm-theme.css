@@ -182,3 +182,7 @@ body { font-family: "DM Sans", Arial, sans-serif; }
 /* Actions aligned together in the product section toolbar. */
 .admin-heading-actions { display:flex; align-items:center; gap:10px; flex-wrap:wrap; }
 @media (max-width: 640px) { .admin-heading-actions { width:100%; } .admin-heading-actions button { flex:1; } }
+
+.price-floor-form { display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.price-floor-form input { width:100%; min-width:0; }
+.price-floor-form button, .price-floor-form .form-hint { grid-column:1 / -1; }

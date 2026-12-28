@@ -669,19 +669,19 @@ def create_app(test_config: dict | None = None) -> Flask:
 
     @app.post("/api/admin/products/prices-floor")
     def api_prices_floor():
-        """Recalculate prices: raise every product below the floor to that floor."""
+        """Set result_price on every product cheaper than minimum_price."""
         require_admin()
         data = request.get_json(silent=True) or {}
         try:
             floor = parse_positive_int(data.get("minimum_price"), "Минимальная цена")
+            result = parse_positive_int(data.get("result_price", floor), "Итоговая цена")
         except ValueError as exc:
             return jsonify(ok=False, error=str(exc)), 400
 
-        # One SQL UPDATE keeps the recalculation atomic: all matching products
-        # receive the same floor, while prices at/above it remain untouched.
+        # One SQL UPDATE keeps the recalculation atomic.
         try:
             changed = products_below_minimum_price(floor).update(
-                {Product.price: floor}, synchronize_session=False
+                {Product.price: result}, synchronize_session=False
             )
             db.session.commit()
         except Exception:
@@ -689,26 +689,8 @@ def create_app(test_config: dict | None = None) -> Flask:
             current_app.logger.exception("Не удалось выполнить перерасчёт цен")
             return jsonify(ok=False, error="Не удалось выполнить перерасчёт. Изменения отменены."), 500
 
-        return jsonify(ok=True, changed=changed, minimum_price=floor,
-                       message=f"Перерасчёт завершён. Обновлено товаров: {changed}. Минимальная цена: {floor} ₽.")
-
-    @app.post("/api/admin/products/randomize-prices")
-    def api_randomize_product_prices():
-        """Apply one random multiplier in the 0.50x–5.00x range to all products."""
-        require_admin()
-        import random
-        from decimal import Decimal, ROUND_HALF_UP
-        multiplier = round(random.uniform(0.5, 5.0), 2)
-        products = Product.query.all()
-        try:
-            for product in products:
-                product.price = max(1, int((Decimal(product.price) * Decimal(str(multiplier))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)))
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
-            current_app.logger.exception("Не удалось применить случайный множитель цен")
-            return jsonify(ok=False, error="Не удалось изменить цены. Изменения отменены."), 500
-        return jsonify(ok=True, changed=len(products), multiplier=f"{multiplier:.2f}")
+        return jsonify(ok=True, changed=changed, minimum_price=floor, result_price=result,
+                       message=f"Перерасчёт завершён. Обновлено товаров: {changed}. Цены ниже {floor} ₽ заменены на {result} ₽.")
 
     @app.get("/api/admin/users")
     def api_admin_users():

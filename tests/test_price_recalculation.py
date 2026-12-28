@@ -137,6 +137,20 @@ class PriceRecalculationTests(unittest.TestCase):
         self.assertEqual(db.session.get(Product, products["cheap"].id).old_price, 800)
         self.assertEqual(db.session.get(Product, products["hidden"].id).old_price, 600)
 
+    def test_separate_min_and_result(self) -> None:
+        ids = [self.add_product(f"P{p}", p).id for p in (100, 200, 250, 300, 1100)]
+        self.authorize_admin()
+
+        response = self.client.post(
+            "/api/admin/products/prices-floor",
+            json={"minimum_price": 250, "result_price": 500},
+            headers=self.request_headers(),
+        )
+
+        self.assertEqual(response.get_json()["changed"], 2)
+        db.session.expire_all()
+        self.assertEqual([db.session.get(Product, i).price for i in ids], [500, 500, 250, 300, 1100])
+
     def test_invalid_minimum_price_is_rejected(self) -> None:
         self.authorize_admin()
         for invalid_value in (0, -10, "abc", "500.5", 500.5, True):

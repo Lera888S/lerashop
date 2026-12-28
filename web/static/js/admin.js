@@ -64,32 +64,21 @@
   async function handlePriceFloor(event) {
     event.preventDefault();
     const floor = Number($('#minimum-price').value);
+    const target = Number($('#result-price').value);
     const output = $('#price-floor-result');
-    if (!Number.isInteger(floor) || floor < 1) { output.textContent = 'Введи целое число больше нуля.'; return; }
+    if (![floor, target].every((n) => Number.isInteger(n) && n > 0)) { output.textContent = 'Введи в оба поля целые числа больше нуля.'; return; }
     try {
       const preview = await api('/api/admin/products/price-floor-preview', { method: 'POST', body: JSON.stringify({ minimum_price: floor }) });
       if (!preview.count) { output.textContent = `Нет товаров с ценой ниже ${money(floor)}.`; toast('Изменять нечего.'); return; }
-      const examples = preview.examples.map((p) => `${p.name}: ${money(p.price)} → ${money(floor)}`).join('\n');
-      if (!confirm(`Под перерасчёт попадёт товаров: ${preview.count}.\n\n${examples}${preview.count > preview.examples.length ? '\n…' : ''}\n\nПересчитать цены: установить ${money(floor)} всем товарам дешевле этой суммы?`)) return;
-      const result = await api('/api/admin/products/prices-floor', { method: 'POST', body: JSON.stringify({ minimum_price: floor }) });
+      const examples = preview.examples.map((p) => `${p.name}: ${money(p.price)} → ${money(target)}`).join('\n');
+      if (!confirm(`Под перерасчёт попадёт товаров: ${preview.count}.\n\n${examples}${preview.count > preview.examples.length ? '\n…' : ''}\n\nУстановить ${money(target)} всем товарам дешевле ${money(floor)}?`)) return;
+      const result = await api('/api/admin/products/prices-floor', { method: 'POST', body: JSON.stringify({ minimum_price: floor, result_price: target }) });
       output.textContent = result.message;
       toast(result.message);
       await loadProducts();
     } catch (error) { output.textContent = error.message; toast(error.message, true); }
   }
 
-
-  async function randomizePrices() {
-    const button = $('#randomize-prices');
-    if (!confirm('Для всех товаров будет выбран случайный множитель от 0,50× до 5,00×. Продолжить?')) return;
-    button.disabled = true;
-    try {
-      const result = await api('/api/admin/products/randomize-prices', { method: 'POST', body: JSON.stringify({}) });
-      toast(`Цены изменены. Множитель: ${result.multiplier}×. Товаров: ${result.changed}.`);
-      await loadProducts();
-    } catch (error) { toast(error.message, true); }
-    finally { button.disabled = false; }
-  }
 
   function openProductModal(product = null) {
     editingProductId = product?.id ?? null;
@@ -131,7 +120,6 @@
     $('#add-product-button').addEventListener('click', () => openProductModal());
     $('#cancel-product').addEventListener('click', () => $('#product-modal').close());
     $('#refresh-products').addEventListener('click', loadProducts);
-    $('#randomize-prices').addEventListener('click', randomizePrices);
     $('#load-users-button').addEventListener('click', loadUsers);
     loadProducts();
   }

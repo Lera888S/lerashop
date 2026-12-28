@@ -27,11 +27,12 @@
     </section>
     <section class="admin-tools admin-tools-separated">
       <div class="admin-tool-card">
-        <div><p class="eyebrow">ПЕРЕРАСЧЁТ ЦЕН</p><h3>Минимальная цена</h3><p class="muted">Перерасчёт установит введённую цену всем товарам, которые сейчас стоят дешевле. Например: 100 ₽ и 200 ₽ → 500 ₽. Товары по 500 ₽ и дороже не изменятся.</p></div>
+        <div><p class="eyebrow">ПЕРЕРАСЧЁТ ЦЕН</p><h3>min и итог</h3><p class="muted">Все цены ниже min заменяются на значение «итог». Например, при min = 250 и итог = 500 цены 100 ₽ и 200 ₽ станут 500 ₽, а 1100 ₽ не изменится.</p></div>
         <form id="price-floor-form" class="price-floor-form">
-          <label for="minimum-price">Минимальная цена после перерасчёта, ₽</label>
-          <div class="inline-form"><input id="minimum-price" type="number" min="1" step="1" value="500" required><button class="primary-button" type="submit">Проверить</button></div>
-          <p class="form-hint" id="price-floor-result">Сначала появится предварительный список товаров, которые попадут под перерасчёт.</p>
+          <label for="minimum-price">min, ₽<input id="minimum-price" type="number" min="1" step="1" value="250" required></label>
+          <label for="result-price">итог, ₽<input id="result-price" type="number" min="1" step="1" value="500" required></label>
+          
+          <p class="form-hint" id="price-floor-result">Перед изменением появится список товаров для подтверждения.</p>
         </form>
       </div>
       <div class="admin-tool-card compact-tool">
@@ -40,7 +41,7 @@
       </div>
     </section>
     <section class="admin-section-card">
-      <div class="admin-section-heading"><div><h2>Товары</h2><p class="muted">Изменение товара влияет на каталог покупателей.</p></div><div class="admin-heading-actions"><button class="secondary-button" id="randomize-prices" type="button">🎲 Случайная цена ×</button><button class="secondary-button" id="refresh-products" type="button">Обновить</button></div></div>
+      <div class="admin-section-heading"><div><h2>Товары</h2><p class="muted">Изменение товара влияет на каталог покупателей.</p></div><div class="admin-heading-actions"><button class="primary-button" type="submit" form="price-floor-form">Пересчёт</button><button class="secondary-button" id="refresh-products" type="button">Обновить</button></div></div>
       <div class="admin-table-wrap"><table class="admin-table"><thead><tr><th>Товар</th><th>Бренд</th><th>Цена</th><th>Остаток</th><th>Статус</th><th>Действия</th></tr></thead><tbody id="admin-products-body"><tr><td colspan="6">Загружаем товары…</td></tr></tbody></table></div>
     </section>
     <section class="admin-section-card admin-users-block">
